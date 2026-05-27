@@ -1,0 +1,129 @@
+--[[
+    SPECTRES BLADE v6.3 - SAFE LOAD
+    Fixed game nil error
+--]]
+
+local success, err = pcall(function()
+    local Players = game:GetService("Players")
+    local RunService = game:GetService("RunService")
+    local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+    local LocalPlayer = Players.LocalPlayer
+
+    print("SPECTRES BLADE v6.3 - Starting...")
+
+    -- ==================== AI CORE ====================
+    local CurrentKiller = "Default"
+
+    local function detectKiller()
+        local char = LocalPlayer.Character
+        if not char then return "Default" end
+
+        if char:FindFirstChild("Machete") then return "Slasher"
+        elseif char:FindFirstChild("Firebrand") then return "c00lkidd"
+        elseif char:FindFirstChild("CorruptionSpike") then return "JohnDoe"
+        elseif char:FindFirstChild("VoidStar") then return "Noli"
+        elseif char:FindFirstChild("Venomshank") then return "1x1x1x1"
+        elseif char:FindFirstChild("DemonicClaws") then return "Guest666"
+        elseif char:FindFirstChild("VampireBite") then return "Nosferatu"
+        end
+        return "Default"
+    end
+
+    local function getBestTarget()
+        local char = LocalPlayer.Character
+        if not char or not char:FindFirstChild("HumanoidRootPart") then return nil end
+        local myPos = char.HumanoidRootPart.Position
+        local best, bestDist = nil, math.huge
+
+        for _, plr in ipairs(Players:GetPlayers()) do
+            if plr \~= LocalPlayer and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+                local hum = plr.Character:FindFirstChild("Humanoid")
+                if hum and hum.Health > 0 then
+                    local dist = (plr.Character.HumanoidRootPart.Position - myPos).Magnitude
+                    if dist < bestDist then
+                        bestDist = dist
+                        best = plr.Character
+                    end
+                end
+            end
+        end
+        return best
+    end
+
+    local function smoothChase(myRoot, targetRoot)
+        if not myRoot or not targetRoot then return end
+
+        local predict = targetRoot.Position + (targetRoot.Velocity * 0.14)
+        local direction = (predict - myRoot.Position).Unit
+
+        local ray = Ray.new(myRoot.Position, direction * 10)
+        local hit = workspace:FindPartOnRayWithIgnoreList(ray, {LocalPlayer.Character})
+
+        if hit then
+            direction = Vector3.new(direction.Z * 1.35, 0, -direction.X * 1.35).Unit
+        end
+
+        local newPos = myRoot.Position + direction * 4.65
+        myRoot.CFrame = CFrame.new(newPos, predict)
+    end
+
+    local function useAbilities(char)
+        local tool = char:FindFirstChildOfClass("Tool")
+        if tool then tool:Activate() end
+
+        local remote = ReplicatedStorage:FindFirstChild(CurrentKiller.."Abilities") or ReplicatedStorage:FindFirstChild("Abilities")
+        if not remote then return end
+
+        pcall(function()
+            if CurrentKiller == "Slasher" then
+                remote:FireServer("RagingPace")
+                remote:FireServer("GashingWound")
+                remote:FireServer("Behead")
+            elseif CurrentKiller == "c00lkidd" then
+                remote:FireServer("WalkspeedOverdrive")
+                remote:FireServer("CorruptNature")
+                remote:FireServer("PizzaDelivery")
+            elseif CurrentKiller == "JohnDoe" then
+                remote:FireServer("404Error")
+                remote:FireServer("DigitalFootprint")
+                remote:FireServer("CorruptEnergy")
+            elseif CurrentKiller == "Noli" then
+                remote:FireServer("VoidRush")
+                remote:FireServer("Nova")
+            elseif CurrentKiller == "1x1x1x1" then
+                remote:FireServer("MassInfection")
+                remote:FireServer("Entanglement")
+                remote:FireServer("UnstableEye")
+            elseif CurrentKiller == "Guest666" then
+                remote:FireServer("BloodHunt")
+                remote:FireServer("Eviscerate")
+            elseif CurrentKiller == "Nosferatu" then
+                remote:FireServer("Ascension")
+                remote:FireServer("Bloodhook")
+                remote:FireServer("Cataclysm")
+            end
+        end)
+    end
+
+    -- MAIN LOOP
+    RunService.Heartbeat:Connect(function()
+        local char = LocalPlayer.Character
+        if not char or not char:FindFirstChild("HumanoidRootPart") then return end
+
+        CurrentKiller = detectKiller()
+
+        local target = getBestTarget()
+        if target and target:FindFirstChild("HumanoidRootPart") then
+            smoothChase(char.HumanoidRootPart, target.HumanoidRootPart)
+            useAbilities(char)
+        end
+    end)
+
+    print("SPECTRES BLADE v6.3 - Successfully Loaded")
+end)
+
+if not success then
+    warn("ERROR: " .. tostring(err))
+    print("Make sure you are running this in Roblox (Delta Executor)")
+end
